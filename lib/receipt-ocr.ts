@@ -238,14 +238,19 @@ function findIsoDate(text: string) {
     const minute = Number(match[5] ?? 0)
     if (day < 1 || day > 31 || month < 1 || month > 12 || year < 2020 || hour > 23 || minute > 59) continue
 
-    const date = new Date(Date.UTC(year, month - 1, day, hour + 3, minute))
+    // Validamos el día calendario con los componentes locales (sin el offset),
+    // así un horario tarde-noche no "salta" de día y descarta una fecha válida.
+    const localDate = new Date(Date.UTC(year, month - 1, day))
     if (
-      date.getUTCDate() === day
-      && date.getUTCMonth() === month - 1
-      && date.getUTCFullYear() === year
+      localDate.getUTCDate() !== day
+      || localDate.getUTCMonth() !== month - 1
+      || localDate.getUTCFullYear() !== year
     ) {
-      return date.toISOString()
+      continue
     }
+
+    // Convertimos la hora local AR (UTC-3) a UTC sumando 3 horas.
+    return new Date(Date.UTC(year, month - 1, day, hour + 3, minute)).toISOString()
   }
 
   return null
